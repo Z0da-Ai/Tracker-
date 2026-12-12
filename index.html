@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>نبض المذاكرة | تانية طب العريش</title>
+<style>
+:root{--bg:#eef4f6;--card:#fff;--ink:#14303a;--mut:#58737d;--line:#d6e4e8;--acc:#0f9f8f;--res:#ef4444;--bll:#8b5cf6;--cvs:#0ea5e9;--lab:#f59e0b;color-scheme:light}
+[data-theme=dark]{--bg:#0d1c22;--card:#142a32;--ink:#e5f3f4;--mut:#93b0b8;--line:#25424c;--acc:#2dd4bf;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 "Segoe UI",Tahoma,"Noto Sans Arabic",sans-serif}
+main{max-width:820px;margin:auto;padding:14px}h1{font-size:1.6rem;margin:0}h2{font-size:1.1rem;margin:0 0 8px}
+header,.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}header>div:first-child{flex:1;min-width:220px}
+button,select,input{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:6px 14px;max-width:100%}button{cursor:pointer}:focus-visible{outline:3px solid var(--acc)}
+button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.mut{color:var(--mut);font-size:.84rem}.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;margin:10px 0}
+.hero{text-align:center}.big{font-size:3.4rem;font-weight:800;line-height:1.2}.hero svg{width:100%;height:80px;transform:scaleX(-1)}
+.hero path{fill:none;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+.rings{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.mod{border-radius:20px;padding:10px 4px;text-align:center;line-height:1.5}.mod.sel{border:2px solid var(--c)}
+.ring{width:76px;height:76px;margin:0 auto 6px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center}
+.ring span{width:60px;height:60px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-weight:800}
+.next{border:2px dashed var(--c);display:flex;gap:10px;align-items:center;flex-wrap:wrap}.next>div{flex:1;min-width:200px}
+.tabs{position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0;justify-content:center}
+details.card{padding:0;overflow:hidden;border-inline-start:6px solid var(--c)}summary{cursor:pointer;padding:12px 14px}
+.bar{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--c)}
+.unit{display:flex;gap:10px;align-items:center;padding:10px 14px;border-top:1px solid var(--line)}.unit>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.ck{width:34px;height:34px;padding:0;flex:none;border:2px solid var(--c)}.ck.on{background:var(--c);border-color:var(--c)}.rv{font-size:.78rem;padding:3px 8px;flex:none}
+.done bdi{opacity:.55;text-decoration:line-through}bdi{unicode-bidi:isolate}.tag{border:1px solid var(--lab);border-radius:6px;padding:0 6px;font-size:.72rem}
+.clock{font-size:3.6rem;font-weight:800;text-align:center;direction:ltr;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid var(--line);padding:6px;text-align:start}.scroll{overflow-x:auto}
+input[type=number]{width:80px}[hidden]{display:none!important}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 18px;border-radius:99px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}#toast.show{opacity:1}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div><h1>نبض المذاكرة 🫀</h1><div class="mut">الفرقة الثانية، طب العريش، مذاكرة من الصفر، <bdi>2026–2027</bdi> الترم الأول</div></div>
+ <button id="theme">الوضع الليلي / النهاري</button><button id="exp">Export JSON</button><button id="imp">Import JSON</button><button id="rst">Reset</button><input type="file" id="file" accept=".json" hidden>
+</header>
+<div id="warn" class="card" hidden></div>
+<div id="kpi"></div>
+<div class="row tabs"><button class="tab on" data-t="today">خطتي</button><button class="tab" data-t="study">كل المنهج</button><button class="tab" data-t="plan">الامتحانات والمؤقت</button></div>
+
+<section id="today"><div id="daily"></div></section>
+
+<section id="study" hidden>
+ <div class="row card"><select id="fm"></select><select id="fs"></select>
+  <select id="ft"><option value="">كل الأنواع</option><option value="t">محاضرات نظري</option><option value="p">معامل و Identify فقط</option><option value="q">MCQs & Forms فقط</option><option value="open">غير مكتمل فقط</option><option value="rv">تم التحقق بالاسترجاع</option></select>
+  <input id="q" placeholder="بحث باسم الملف أو الموضوع" style="flex:1;min-width:180px"></div>
+ <div id="list"></div>
+</section>
+
+<section id="plan" hidden>
+ <div class="card">
+  <h2 style="margin-top:0">مؤقت المذاكرة</h2>
+  <select id="pu" style="width:100%"></select>
+  <div class="row" style="margin-top:8px">مذاكرة <input type="number" id="pw" value="50" min="1"> راحة <input type="number" id="pb" value="10" min="1"> دقيقة</div>
+  <div class="clock" id="clock">50:00</div><div id="phase" style="text-align:center" class="mut">جلسة مذاكرة</div>
+  <div class="row" style="justify-content:center"><button id="go">ابدأ</button><button id="stop">إنهاء وتسجيل الوقت</button><button id="fin">علّم الوحدة مكتملة</button></div>
+  <div id="log" class="mut"></div>
+ </div>
+ <div id="exams"></div>
+</section>
+</main>
+<div id="toast" role="status"></div>
+<script>
+const MODS={RES:['Respiratory System','var(--res)','2027-01-03','2027-01-05'],BLL:['Blood & Lymph','var(--bll)','2027-01-10','2027-01-13'],CVS:['Cardiovascular System','var(--cvs)','2027-01-17','2027-01-21']};
+// @Subject ثم: الاسم|الدقائق|النوع (t نظري، p عملي، i Identify، q أسئلة، x اختياري خارج الإجمالي)
+const DATA={
+RES:`@Anatomy
+Lec 1: Anatomy Lecture 1 (Book p57–100)|60|t
+Lec 2: Anatomy Lecture 2|60|t
+Lec 3: Anatomy Lecture 3|60|t
+Lec 4: Anatomy Lecture 4|60|t
+Lab 1: Anatomy Lab 1 [A/B/C/D]|40|p
+Lab 2: Anatomy Lab 2 [A/B/C/D]|40|p
+Lab 3: Anatomy Lab 3 [A/B/C/D]|40|p
+@Physiology
+Lec 1: Physiology (Respiration physiology.pdf, 33p)|55|t
+Lec 2: Physiology|55|t
+Lec 3: Physiology|55|t
+Lec 4: Physiology|55|t
+Lec 5: Physiology|55|t
+Lec 6: Physiology|55|t
+Lab 1: Physiology Lab [A&B / C&D]|45|p
+@Pathology
+Lec 1: Pathology|75|t
+Lec 2: Pathology|75|t
+Lec 3: Pathology|75|t
+Lec 4: Pathology|75|t
+Lab 1: Pathology Identify [A&B / C&D]|55|pi
+Lab 2: Pathology Identify [A&B / C&D]|55|pi
+Lab 3: Pathology Identify [A&B / C&D]|55|pi
+Lab 4: Pathology Identify [A&B / C&D]|55|pi
+@Pharmacology
+Lec 1: Pharmacology (Book p80–93)|65|t
+Lec 2: Pharmacology|65|t
+Lab 1: Pharmacology Lab [A&B / C&D]|50|p
+@Microbiology
+Lec 1: Microbiology (microbiology 2nd.pdf p60–73, 78–79)|65|t
+Lec 2: Microbiology|65|t
+Lec 3: Microbiology|65|t
+Lab 1: Microbiology Lab [A&B / C&D]|45|p
+@Parasitology
+Lec 1: Parasitology|60|t
+Lec 2: Parasitology|60|t
+Lec 3: Parasitology|60|t
+Lab 1: Parasitology Lab Identify [A&B / C&D]|50|pi
+@Biochemistry
+Lec 1: Biochemistry|60|t
+Lec 2: Biochemistry|60|t
+Lab 1: Biochemistry Lab|40|p
+@Histology
+Lec 1: Histology Lecture (Histology 2nd__year_hand_book_2026_final.pdf p24–42, 70–76)|75|t
+Lab 1: Histology Lab Identify [A&B / C&D]|60|pi
+@Genetics
+Lec 1: Genetics Lecture|45|t
+Lab 1: Genetics Lab|35|p
+@Public Health
+Unit 1: PHC 1|40|t
+Unit 2: Public Health Lecture|40|t
+Unit 3: PHC 2|40|t
+@Skill Lab & TBL
+Skill Lab|45|p
+TBL 1|40|t
+TBL 2|40|t`,
+BLL:`@Physiology
+1- Blood I.pdf (24p)|75|t
+2- Blood II.pdf (22p)|70|t
+3- Blood III.pdf (22p)|70|t
+Blood & Lymph physiology.pdf (20p)|95|t
+coagulation cascade QuistionS.pdf (1p)|30|q
+@Pathology
+1- Hemoglobin.pdf (11p) / Hemoglibinopaties 1.pdf (22p)|75|t
+2- Hemolytic Anemia.pdf (39p) + Hemolytic Anemia.pdf (39p)|90|t
+Haemolytic Anaemias MCQ.pdf (7p)|35|q
+2- Lymphoma.pdf (32p)|80|t
+2- Lymphoma Lab.pdf (15p)|45|pi
+1- Leukemia Lab.pdf (21p)|55|pi
+3- Haemodynamic Disorders.pdf (50p)|100|t
+Pathology_Leukemia_Lymphoma CD.pdf (7p)|35|t
+@Pharmacology
+1- Anti Anemia Drugs.pdf (73p)|140|t
+1- Treatment of anemia Lab.pdf (52p)|105|p
+2- Anticoagulant and Coagulant Drugs.pdf (70p)|140|t
+2- Hemostasis & antithrombotic therapy lab.pdf (60p)|115|p
+مذاكرة قسم Blood في كتاب الفارما|30|t
+@Microbiology
+1- Blood bacterial infections.pdf (20p)|65|t
+2- BIGSTOCK.pdf (35p)|90|t
+3- RNA Viruses.pdf (33p)|85|t
+Major Blood-borne Viruses Lab.pdf (12p)|45|p
+مذاكرة قسم Blood في كتاب الميكرو (microbiology 2nd.pdf)|35|t
+@Parasitology
+2- Diphylobothrium Latum&Trichuris TrichuraTaeni.pdf (28p)|85|t
+3- Trichuris Trichura.pdf (9p)|35|t
+4- Wuchereria bancrofti.pdf (16p)|60|t
+5- Visceral Leishmaniasis.pdf (19p)|65|t
+BBL Parasitology MCQ.pdf (18p)|75|q
+مذاكرة Identify شرائح Parasitology|70|pi
+@Biochemistry
+Biochemistery 2nd year 1st term-1.pdf p2–21|60|t
+2- Iron.pdf (5p)|25|t
+3- Vitamin K.pdf (4p)|20|t
+Section 1 Liver function tests, Bilirubin.pdf (22p)|55|p
+Liver function tests, Bilirubin Lab.pdf (22p)|45|p
+Bilirubin and Jaundice MCQ.pdf (6p, 20 Q) + Bilirubin Lab Form.pdf (2p, 10 Q)|50|q
+@Histology
+1- Histology of blood.pdf (20p)|65|t
+2- Histology of blood.pdf (29p)|85|t
+Blood Histology lab.pdf (16p)|55|pi
+مذاكرة الهاندبوك لـ Blood|35|t
+@Genetics
+1- Genetics basis of hemophilia.pdf (32p) / Genetics basis of hemophilia-1.pdf (32p)|120|t
+Hemophilia Task.pdf (1p)|25|q
+Hemophilia MCQ.pdf (5p) + Hemophilia MCQ Answer key.pdf (6p)|50|q
+DNA_Mutation_Practical.pdf (7p)|35|p
+مذاكرة وراثة الدم والأمراض الوراثية|155|t
+@Anatomy
+Blood & Lymph Lab.pdf (35p) مذاكرة عملي اختيارية|60|px`,
+CVS:`@Anatomy
+1- Heart.pdf (Anatomy Book p2–56)|95|t
+2- Blood supply of the heart.pdf|95|t
+3- Major arteries of the body.pdf|85|t
+4- Major veins of the body.pdf|85|t
+5- Blood vessels of upper limb.pdf|75|t
+6- Blood Supply of the lower limb.pdf|75|t
+CVS Lab.pdf (34p)|60|p
+CVS OSPE.pdf (27p)|60|pi
+@Physiology
+1- CVS Physiology I.pdf|95|t
+2- CVS Physiology II.pdf|95|t
+3- CVS Physiology III.pdf|95|t
+4- Blood Pressure Regulation (SP).pdf|85|t
+مذاكرة الفصول المتبقية من CVS physiology.pdf (127p)|160|t
+1- ECG Lab I.pdf (25p)|75|p
+2- ECG Lab II.pdf (38p)|95|p
+2- ECG Task.pdf (2p)|25|q
+3- Phonocardiogram.pdf (54p)|95|p
+@Pathology
+1- Ischemic heart disease (SP).pdf / (1).pdf (43p)|110|t
+1- Ischemic heart disease Lab.pdf|65|pi
+2- Rheumatic Fever.pdf|90|t
+2- Rheumatic Fever Lab.pdf|65|pi
+cvs_pathology CD.pdf (9p)|45|t
+Heart Failure Pathology (مذاكرة من المرجع)|75|t
+@Pharmacology
+Pharmacology Book p34–79: Anti-hypertensives, Anti-anginals, Anti-arrhythmics|120|t
+4- Heart Failure Drugs.pdf (29p, 8 cases + 5 MEQs + 4 MCQs)|70|tq
+1- Treatment of ischemic heart diseases lab.pdf (50p + 6 cases)|70|p
+2- Treatment of hypertension and heart failure.pdf (57p + 4 cases)|75|p
+CVS Pharmacology form.pdf (2p, 10 MCQs)|25|q
+@Biochemistry
+2- Lipid Transport.pdf (Book p22–50)|35|t
+3- De novo synthesis of fatty acids.pdf|35|t
+4- Lipolysis.pdf|30|t
+S1 Cholesterol & Hyperlipidemia (1).pdf / 1- Cholesterol & Hyperlipidemia lab.pdf (18p) + Cholesterol & Hyperlipidemia Lab MCQ.pdf (6p, 20 Q)|65|pq
+S2 Cardiac Markers.pdf (28p) / 2- Cardiac Markers Lab.pdf (15p) + Cardiac Markers Lab MCQ.pdf (6p, 20 Q) + Cardiac Markers Lab Form.pdf (3p, 10 Q)|75|pq
+@Microbiology
+CVS Microbiology محاضرات ومعمل: Infective Endocarditis, Rheumatic fever, Myocarditis/Pericarditis (microbiology 2nd.pdf p41–59, 76–77)|210|tp
+@Histology
+Histology of CVS (Heart wall, Blood vessels) + Identify Labs (Hand book p18–23, 62–69)|180|tpi
+@Public Health
+1- Coronary heart disease epidemiology.pdf (32p)|60|t
+2- Hypertension epidemiology.pdf (25p)|60|t`};
+
+const U=[];
+for(const m in DATA){let s;for(const l of DATA[m].split('\n')){if(l[0]=='@'){s=l.slice(1);continue}const[n,d,t]=l.split('|');U.push({id:m+'|'+s+'|'+n,m,s,n,d:+d,t})}}
+const KEY='med2_tracker_v1',$=id=>document.getElementById(id);
+const blank=()=>({done:{},rv:{},log:[],theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'});
+let S=blank(),canSave=true;
+const warn=x=>{$('warn').hidden=false;$('warn').textContent=x};
+try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(blank(),JSON.parse(r))}catch(e){canSave=false;warn('تعذر قراءة الحفظ التلقائي. استخدم Export JSON لحفظ تقدمك.')}
+function save(){if(!canSave)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){warn('الحفظ التلقائي غير متاح هنا. استخدم Export JSON.')}}
+const esc=x=>x.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const hm=m=>Math.floor(m/60)+' س '+(m%60)+' د';
+const core=a=>a.filter(u=>!u.t.includes('x'));
+function stat(a){a=core(a);const done=a.filter(u=>S.done[u.id]),T=a.reduce((x,u)=>x+u.d,0),D=done.reduce((x,u)=>x+u.d,0);return{n:a.length,k:done.length,T,D,p:T?Math.round(D/T*100):0}}
+const bar=(p,c)=>`<div class="bar" style="--c:${c||'#10b981'}"><i style="width:${p}%"></i></div>`;
+const day=s=>new Date(s+'T00:00:00');
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const left=s=>Math.round((day(s)-today())/864e5);
+const when=s=>{const n=left(s);return n>0?'باقي '+n+' يوم':n==0?'اليوم':'انتهى'};
+const EX=[['2026-12-26','Research Project (MCQ)','السبت']];
+const WD=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+for(const m in MODS)EX.push([MODS[m][2],MODS[m][0]+' MEQ + MCQ'],[MODS[m][3],MODS[m][0]+' OSPE + Summative']);
+// الطاقة المتاحة من اليوم حتى ليلة الامتحان، مع استبعاد أيام الامتحانات
+function capacity(end){let c=0;const ex=EX.map(e=>+day(e[0]));for(let d=today();d<day(end);d.setDate(d.getDate()+1))if(!ex.includes(+d))c+=d.getDay()>=5?360:210;return c}
+
+const openG={};
+const col=u=>/Histology|Pathology|Parasitology/.test(u.s)&&/[pi]/.test(u.t)?'var(--lab)':MODS[u.m][1];
+// الخطة اليومية: تتحسب من جديد كل مرة، فأي يوم فايت يتوزع على الباقي
+const iso=d=>d.toLocaleDateString('en-CA');
+const LABS={'2026-12-18':'CVS','2026-12-19':'CVS','2026-12-25':'RES','2026-12-26':'RES','2026-12-29':'BLL','2026-12-30':'BLL'};
+const EVE={'2027-01-02':'RES','2027-01-09':'BLL','2027-01-16':'CVS'};
+function buildPlan(){
+ const t=iso(today()),ex=EX.map(e=>e[0]),days=[];
+ for(let d=today();d<=day('2027-01-16');d.setDate(d.getDate()+1)){const k=iso(d);days.push({k,w:d.getDay(),cap:k<'2026-12-13'||ex.includes(k)||EVE[k]?0:d.getDay()>=5?360:210,u:[]})}
+ const open=core(U).filter(u=>!S.done[u.id]||S.done[u.id]===t),pin=new Set();
+ for(const m in MODS){const slots=days.filter(x=>LABS[x.k]==m&&x.cap);if(!slots.length)continue;
+  open.filter(u=>u.m==m&&col(u)=='var(--lab)').forEach((u,i)=>{slots[i%slots.length].u.push(u);pin.add(u)})}
+ // ترتيب RES ثم BLL ثم CVS مع تنويع المواد داخل الموديول
+ const q=[];for(const m in MODS){const l=open.filter(u=>u.m==m&&!pin.has(u)),g=Object.values(l.reduce((o,u)=>((o[u.s]=o[u.s]||[]).push(u),o),{}));while(g.some(x=>x.length))g.forEach(x=>x.length&&q.push(x.shift()))}
+ let first=0;if(t<'2026-12-13'&&q.length){days[0].u.push(q[0]);first=q.shift().d}
+ const cap=days.reduce((s,x)=>s+x.cap,0),k=cap?(open.reduce((s,u)=>s+u.d,0)-first)/cap:0;
+ let T=0,used=0;
+ for(const x of days){if(!x.cap)continue;T+=x.cap*k-x.u.reduce((s,u)=>s+u.d,0);while(q.length&&used+q[0].d/2<=T){used+=q[0].d;x.u.push(q.shift())}}
+ const last=[...days].reverse().find(x=>x.cap);if(last)last.u.push(...q.splice(0));
+ return{days,k,late:q}
+}
+const openD={};
+function daily(){
+ const{days,k,late}=buildPlan();
+ const row=u=>{const i=U.indexOf(u),on=S.done[u.id];return`<div class="unit ${on?'done':''}" style="--c:${col(u)}"><button class="ck ${on?'on':''}" data-i="${i}" data-a="done" aria-label="تعليم كمكتملة">${on?'✓':''}</button><div><bdi dir="auto">${esc(u.n)}</bdi><br><span class="mut">${u.m}، <bdi>${u.s}</bdi>، ${u.d} دقيقة</span></div></div>`};
+ $('daily').innerHTML=(late.length?`<div class="card">ميعاد الخطة خلص، ودي الوحدات الباقية:</div><div class="card">${late.map(row).join('')}</div>`:`<div class="card"><b>محتاج ${hm(Math.round(210*k))} صافي أيام الكلية، و${hm(Math.round(360*k))} الجمعة والسبت</b><div class="mut">لكل محاضرة من الصفر: بص على العناوين 5 دقايق، ذاكر، اقفل الملف وسمّع اللي فهمته، وحل أسئلتها لو موجودة.</div></div>`)+
+ days.map((x,n)=>{const note=x.k<'2026-12-13'?'محاضرة واحدة بس، والخطة تبدأ بكرة':EVE[x.k]?`ليلة امتحان ${EVE[x.k]}: لمّ اللي ذاكرته وحل أسئلة، من غير جديد`:EX.filter(e=>e[0]==x.k).map(e=>'امتحان '+e[1]).join('، ')||(LABS[x.k]?'يوم معامل '+LABS[x.k]:'');
+  return`<details class="card" data-k="${x.k}" style="--c:${EVE[x.k]||!x.cap?'var(--res)':LABS[x.k]?'var(--lab)':'var(--acc)'}" ${openD[x.k]??n==0?'open':''}><summary><b>${n==0?'النهارده':WD[x.w]} <bdi>${+x.k.slice(8)}/${+x.k.slice(5,7)}</bdi></b> <span class="mut">${x.u.length?hm(x.u.reduce((s,u)=>s+u.d,0)):''} <bdi>${note}</bdi></span></summary>${x.u.map(row).join('')}</details>`}).join('');
+ $('daily').querySelectorAll('details').forEach(d=>d.querySelector('summary').onclick=()=>openD[d.dataset.k]=!d.open);
+}
+function render(){
+ document.documentElement.dataset.theme=S.theme;
+ const a=stat(U),ecg='M0 45'+[0,1,2,3].map(i=>`H${i*150+45}l10-12 10 12h12l8 12 12-50 13 62 9-24h12q10-18 20 0H${(i+1)*150}`).join('');
+ const n=core(U).find(u=>!S.done[u.id]);
+ $('kpi').innerHTML=`<div class="card hero"><div class="big">${a.p}%</div><svg viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path d="${ecg}" style="stroke:var(--line)"/><path d="${ecg}" pathLength="100" stroke-dasharray="${a.p} 100" style="stroke:var(--acc)" ${a.p?'':'visibility="hidden"'}/></svg><div>خلصت ${a.k} من ${a.n} وحدة</div><div class="mut">${hm(a.D)} مكتملة، وباقي ${hm(a.T-a.D)}</div></div>
+ <div class="rings">`+Object.entries(MODS).map(([m,v])=>{const x=stat(U.filter(u=>u.m==m));return`<button class="mod ${$('fm').value==m?'sel':''}" data-m="${m}" style="--c:${v[1]}"><div class="ring" style="--p:${x.p}"><span>${x.p}%</span></div><b>${m}</b><div class="mut">${x.k}/${x.n} وحدة<br>خلصت ${hm(x.D)}<br>باقي ${hm(x.T-x.D)}<br>الامتحان: ${when(v[2])}</div></button>`}).join('')+'</div>'+
+ (n?`<div class="card next" style="--c:${col(n)}"><div><div class="mut">عليك الدور في</div><b><bdi dir="auto">${esc(n.n)}</bdi></b><div class="mut">${n.m}، <bdi>${n.s}</bdi>، ${n.d} دقيقة</div></div><button class="on" data-n="${U.indexOf(n)}">خلصتها ✓</button></div>`:'<div class="card hero"><b>خلصت المنهج كله 🎉 مبروك</b></div>');
+ list();plan();daily();
+}
+function list(){
+ const fm=$('fm').value,fs=$('fs').value,ft=$('ft').value,q=$('q').value.toLowerCase(),G={};
+ U.filter(u=>(!fm||u.m==fm)&&(!fs||u.s==fs)&&(!q||u.n.toLowerCase().includes(q))&&(!ft||(ft=='open'?!S.done[u.id]:ft=='rv'?S.rv[u.id]:u.t.includes(ft)))).forEach(u=>(G[u.m+'|'+u.s]=G[u.m+'|'+u.s]||[]).push(u));
+ $('list').innerHTML=Object.entries(G).map(([g,l])=>{const[m,s]=g.split('|'),all=U.filter(u=>u.m==m&&u.s==s),x=stat(all),extra=!core(all).length;
+  return`<details class="card" data-g="${g}" style="--c:${MODS[m][1]}" ${openG[g]??!!(fs||ft||q)?'open':''}><summary><b><bdi>${s}</bdi></b> <span class="mut">${m}، ${extra?'اختياري':x.k+'/'+x.n+' ('+x.p+'%)'}</span><div class="bar"><i style="width:${x.p}%"></i></div></summary>`+l.map(u=>{const i=U.indexOf(u);return`<div class="unit ${S.done[u.id]?'done':''}" style="--c:${col(u)}"><button class="ck ${S.done[u.id]?'on':''}" data-i="${i}" data-a="done" aria-label="تعليم كمكتملة" aria-pressed="${!!S.done[u.id]}">${S.done[u.id]?'✓':''}</button><div><bdi dir="auto">${esc(u.n)}</bdi><br><span class="mut">${u.d} دقيقة</span> ${u.t.includes('i')?'<span class="tag">Identify</span>':''}</div><button class="rv ${S.rv[u.id]?'on':''}" data-i="${i}" data-a="rv" title="تم التحقق بالاسترجاع (Recall Verified)">🧠 استرجاع</button></div>`}).join('')+'</details>'}).join('')||'<div class="card">مفيش وحدات بالفلاتر دي. غيّر الفلتر أو امسح البحث.</div>';
+ document.querySelectorAll('#list details').forEach(d=>d.querySelector('summary').onclick=()=>openG[d.dataset.g]=!d.open);
+}
+function plan(){
+ let need=0;
+ const rows=Object.entries(MODS).map(([m,v])=>{const x=stat(U.filter(u=>u.m==m));need+=x.T-x.D;const cap=capacity(v[2]),g=cap-need;
+  return`<tr><td><bdi>${m}</bdi></td><td>${hm(need)}</td><td>${hm(cap)}</td><td>${left(v[2])<=0?'-':g>=0?'فائض '+hm(g):'⚠️ عجز '+hm(-g)}</td></tr>`}).join('');
+ $('exams').innerHTML=`<div class="card scroll"><h2>جدول الامتحانات</h2><table>${EX.map(e=>`<tr><td><bdi>${e[1]}</bdi></td><td>${WD[day(e[0]).getDay()]} <bdi dir="ltr">${e[0]}</bdi></td><td>${when(e[0])}</td></tr>`).join('')}</table></div>
+ <div class="card" style="border:2px solid var(--lab)"><h2>أيام المعامل (Histology / Pathology / Parasitology)</h2>${[['CVS Labs','18 و19 ديسمبر 2026','2026-12-19'],['Respiratory Labs','25 و26 ديسمبر 2026','2026-12-26'],['Blood & Lymph Labs','29 و30 ديسمبر 2026','2026-12-30']].map(x=>`<p><b><bdi>${x[0]}</bdi></b>: ${x[1]} <span class="mut">${left(x[2])<0?'انتهت':''}</span></p>`).join('')}<div class="mut">تنبيه: 26 ديسمبر هو أيضًا يوم امتحان <bdi>Research Project</bdi>.<br>تقسيمات <bdi>A&B / C&D</bdi> مجموعات طلبة لنفس المعمل وليست معامل منفصلة.</div></div>`;
+ $('log').innerHTML=S.log.length?'<b>آخر الجلسات:</b><br>'+S.log.slice(-5).reverse().map(x=>`${esc(String(x.d))}: ${+x.min} د، <bdi>${esc(String(x.n))}</bdi>`).join('<br>')+`<br>إجمالي الوقت المسجل: ${hm(S.log.reduce((s,x)=>s+ +x.min,0))}`:'ابدأ أول جلسة ليظهر وقتك هنا.';
+}
+let tt;
+function toast(x){$('toast').textContent=x;$('toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('show'),1800)}
+function mark(u,a){
+ if(a=='done'&&!S.done[u.id])toast(['عاش يا دكتور 👏','وحدة أقل 💪','كمّل كده 🔥'][Object.keys(S.done).length%3]);
+ if(a=='done'){if(S.done[u.id]){delete S.done[u.id];delete S.rv[u.id]}else S.done[u.id]=iso(today())}
+ else{if(S.rv[u.id])delete S.rv[u.id];else S.rv[u.id]=1;S.done[u.id]=S.done[u.id]||iso(today())}
+ save();render();
+}
+$('kpi').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.n)return mark(U[b.dataset.n],'done');$('fm').value=$('fm').value==b.dataset.m?'':b.dataset.m;render()};
+$('daily').onclick=$('list').onclick=e=>{const b=e.target.closest('button');if(b)mark(U[b.dataset.i],b.dataset.a)};
+$('fm').innerHTML='<option value="">كل الموديولات</option>'+Object.keys(MODS).map(m=>`<option value="${m}">${m}</option>`).join('');
+$('fs').innerHTML='<option value="">كل المواد</option>'+[...new Set(U.map(u=>u.s))].map(s=>`<option>${s}</option>`).join('');
+$('pu').innerHTML=U.map((u,i)=>`<option value="${i}">${u.m} | ${u.s} | ${esc(u.n)}</option>`).join('');
+['fs','ft','q'].forEach(i=>$(i).oninput=list);$('fm').oninput=render;
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x==b));$('today').hidden=b.dataset.t!='today';$('study').hidden=b.dataset.t!='study';$('plan').hidden=b.dataset.t!='plan'});
+$('theme').onclick=()=>{S.theme=S.theme=='dark'?'light':'dark';save();render()};
+$('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download='study_progress.json';a.click()};
+$('imp').onclick=()=>$('file').click();
+$('file').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!d||typeof d.done!='object'||!Array.isArray(d.log))throw 0;S=Object.assign(blank(),d);canSave=true;save();render();$('warn').hidden=true}catch(x){warn('الملف ليس نسخة تقدم صالحة. اختر ملف JSON صدّرته من هذه اللوحة.')}e.target.value=''};
+let armed;
+$('rst').onclick=()=>{if(!armed){$('rst').textContent='اضغط مرة أخرى لمسح كل التقدم';armed=setTimeout(()=>{armed=0;$('rst').textContent='Reset'},4000);return}clearTimeout(armed);armed=0;$('rst').textContent='Reset';S={...blank(),theme:S.theme};canSave=true;save();render()};
+
+// المؤقت: يعتمد على وقت النهاية الحقيقي حتى لا يتأخر في الخلفية
+let tm,end,rem,brk=false,unit,audio;
+const mins=()=>Math.max(1,+$(brk?'pb':'pw').value||(brk?10:50));
+const show=s=>$('clock').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+function reset(){clearInterval(tm);tm=0;rem=null;show(mins()*60);$('go').textContent='ابدأ';$('phase').textContent=brk?'راحة':'جلسة مذاكرة'}
+function record(sec){const min=Math.round(sec/60);if(brk||min<1)return;const u=U[unit];S.log.push({d:new Date().toLocaleDateString('en-CA'),id:u.id,n:u.n,min});save();plan()}
+function beep(){try{const o=audio.createOscillator();o.connect(audio.destination);o.frequency.value=660;o.start();o.stop(audio.currentTime+.7)}catch(e){}}
+function tick(){const s=Math.max(0,Math.ceil((end-Date.now())/1000));show(s);if(!s){record(mins()*60);beep();brk=!brk;reset()}}
+$('go').onclick=()=>{if(tm){rem=Math.max(0,(end-Date.now())/1000);clearInterval(tm);tm=0;$('go').textContent='استئناف';return}
+ try{audio=audio||new AudioContext()}catch(e){}
+ if(rem==null){rem=mins()*60;unit=+$('pu').value}end=Date.now()+rem*1000;tm=setInterval(tick,500);$('go').textContent='إيقاف مؤقت'};
+$('stop').onclick=()=>{const r=tm?(end-Date.now())/1000:rem;if(r!=null)record(mins()*60-Math.max(0,r));brk=false;reset()};
+$('fin').onclick=()=>{const u=U[$('pu').value];S.done[u.id]=S.done[u.id]||iso(today());save();render();$('phase').textContent='تم تعليم الوحدة كمكتملة'};
+$('pw').oninput=$('pb').oninput=()=>{if(!tm&&rem==null)reset()};
+render();
+</script>
+</body>
+</html>
